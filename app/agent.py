@@ -37,8 +37,6 @@ class Agent:
                 print(chat.choices[0].message.content)
                 break
       
-            if chat.choices[0].message.content:
-                print(chat.choices[0].message.content)
         
 
             for tool_call in tool_calls:
