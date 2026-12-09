@@ -6,22 +6,27 @@ from app.tools import ToolRegistry
 
 
 class Agent:
-    def __init__(self, model=None, api_key=None, base_url=None, tool_registry: ToolRegistry=None, skill_catalog=None):
+    def __init__(self, model=None, api_key=None, base_url=None, tool_registry: ToolRegistry=None, 
+                 skill_catalog=None, command_parser=None, command_invoker=None):
         self.client = OpenAI(api_key=api_key, base_url=base_url)
         self.tool_regsitry = tool_registry
         self.model = model
         self.skill_catalog = skill_catalog
+        self.command_parser = command_parser
+        self.command_invoker = command_invoker
+
     def run(self, initial_message):
         messages = []
         skill_prompt = self.skill_catalog.system_prompt() if self.skill_catalog else None
         if skill_prompt:
             messages.append({"role": "system", "content": skill_prompt})
 
-        user_message = initial_message
-        if initial_message.startswith("/") and self.skill_catalog:
-            command = initial_message[1:].split(maxsplit=1)[0]
-            user_message = self.skill_catalog.skill_resolve(command)
-
+        command = self.command_parser.parse(initial_message)
+        if command is None:
+            user_message = initial_message
+        else:
+            user_message = self.command_invoker.invoke(command)
+       
         messages.append({"role": "user", "content": user_message})
         while True:
             chat = self.client.chat.completions.create(

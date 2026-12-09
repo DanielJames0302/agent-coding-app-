@@ -1,6 +1,53 @@
+
 from pathlib import Path
+import re
 
 import yaml
+
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class SkillCommand:
+    name: str
+    arguments: list[str]
+    raw_arguments: str
+
+class SkillCommandParser:
+    def parse(self, text: str) -> SkillCommand | None:
+        if not text.startswith("/"):
+            return None
+
+        parts = text[1:].split(maxsplit=1)
+
+        if not parts:
+            raise ValueError("Expected a skill name after '/'")
+
+        name = parts[0]
+        raw_arguments = parts[1] if len(parts) > 1 else ""
+        return SkillCommand(
+            name=name,
+            arguments=raw_arguments.split(),
+            raw_arguments=raw_arguments,
+        )
+
+
+class SkillInvoker:
+    def __init__(self, catalog):
+        self.catalog = catalog
+
+    def invoke(self, command: SkillCommand) -> str:
+        body = self.catalog.skill_resolve(command.name)
+
+        def replace_numbered(match):
+            index = int(match.group(1))
+        
+            return command.arguments[index] if index < len(command.arguments) else ""
+         
+        body = re.sub(r"\$(\d+)", replace_numbered, body)
+        
+        body = body.replace("$ARGUMENTS", command.raw_arguments)
+
+        return body
 
 class SkillCatalog:
     def __init__(self, root: Path = Path(".claude/skills")):
