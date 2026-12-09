@@ -4,6 +4,10 @@ import sys
 
 from openai import OpenAI
 
+from asyncio import tools
+
+from pytest import param
+
 # CodeCrafters sets OPENROUTER_API_KEY and OPENROUTER_BASE_URL when it runs your tests.
 # To run your program locally, set OPENROUTER_API_KEY to your own OpenRouter key.
 API_KEY = os.getenv("OPENROUTER_API_KEY")
@@ -53,6 +57,17 @@ def main():
 
     # TODO: Uncomment the following line to pass the first stage
     print(chat.choices[0].message.content)
+
+    tool_calls = chat.choices[0].message.tool_calls
+    if len(tool_calls) > 0:
+        func_name = tool_calls[0].function.name
+        if func_name == "Read":
+            parameters = json.loads(tool_calls[0].function.arguments)
+            file_path = parameters["file_path"]
+            with open(file_path, "r", encoding="utf-8") as file:
+                content = file.read()
+
+            print(content)
 
 
 if __name__ == "__main__":
