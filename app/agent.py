@@ -16,8 +16,11 @@ class Agent:
     
     
     def run(self, initial_message):
-        messages = [{"role": "user", "content": initial_message}]
-        
+        messages = []
+        skill_prompt = self.skill_catalog.system_prompt()
+        if skill_prompt:
+            messages.append({"role": "system", "content": skill_prompt})
+        messages.append({"role": "user", "content": initial_message})
         while True:
 
             chat = self.client.chat.completions.create(
