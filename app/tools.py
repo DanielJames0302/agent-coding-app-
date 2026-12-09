@@ -100,7 +100,7 @@ class BashTool(Tool):
             text=True
         )
 
-        result.stdout if result.stdout else result.stderr
+        return result.stdout if result.stdout else result.stderr
 
 class ToolRegistry:
     def __init__(self):
