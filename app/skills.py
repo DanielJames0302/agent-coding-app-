@@ -5,6 +5,8 @@ import yaml
 class SkillCatalog:
     def __init__(self, root: Path = Path(".claude/skills")):
         self.root = root
+        self._skills = []
+        self._skill_body: dict[str, str] = dict()
 
     def descriptions(self) -> list[tuple[str, str]]:
         skills = []
@@ -26,10 +28,21 @@ class SkillCatalog:
 
             name = metadata.get("name", skill_file.parent.name)
             description = metadata.get("description")
-            if isinstance(name, str) and isinstance(description, str):
-                skills.append((name, description))
+            if not isinstance(name, str) or not isinstance(description, str):
+                continue
 
+            skills.append((name, description))
+
+            body = parts[2].lstrip("\r\n")
+
+            self._skill_body[name] = body
         return skills
+
+    def skill_resolve(self, skill_name: str):
+        try:
+            return self._skill_body[skill_name]
+        except KeyError:
+            raise KeyError(f"Unknown skill: {skill_name}") from None
 
     def system_prompt(self) -> str | None:
         skills = self.descriptions()
