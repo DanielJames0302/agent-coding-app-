@@ -6,6 +6,7 @@ from openai import OpenAI
 
 from asyncio import tools
 
+import json
 
 # CodeCrafters sets OPENROUTER_API_KEY and OPENROUTER_BASE_URL when it runs your tests.
 # To run your program locally, set OPENROUTER_API_KEY to your own OpenRouter key.
