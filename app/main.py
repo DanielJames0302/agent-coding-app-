@@ -1,12 +1,9 @@
 import argparse
 import os
-import sys
 
-from openai import OpenAI
 
-from asyncio import tools
-
-import json
+from app.agent import Agent
+from app.tools import ReadTool, ToolRegistry
 
 # CodeCrafters sets OPENROUTER_API_KEY and OPENROUTER_BASE_URL when it runs your tests.
 # To run your program locally, set OPENROUTER_API_KEY to your own OpenRouter key.
@@ -17,6 +14,13 @@ BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v
 MODEL = os.getenv("OPENROUTER_MODEL", default="anthropic/claude-haiku-4.5")
 
 
+def build_tools() -> ToolRegistry:
+    read_tool = ReadTool()
+    tool_registry = ToolRegistry()
+    tool_registry.register(read_tool)
+
+    return tool_registry
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("-p", required=True)
@@ -25,50 +29,12 @@ def main():
     if not API_KEY:
         raise RuntimeError("OPENROUTER_API_KEY is not set. CodeCrafters sets it when you run `codecrafters test` or `codecrafters submit`. To run your program directly, set it to your own OpenRouter key.")
 
-    client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
+    tool_registry = build_tools()
+    agent = Agent(model=MODEL, api_key=API_KEY, base_url=BASE_URL, tool_registry=tool_registry)
+    agent.run(args.p)
 
-    chat = client.chat.completions.create(
-        model=MODEL,
-        messages=[{"role": "user", "content": args.p}],
-        tools=[{
-            "type": "function",
-            "function": {
-                "name": "Read",
-                "description": "Read and return the contents of a file",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "file_path": {
-                            "type": "string",
-                            "description": "The path to the file to read"
-                        }
-                    },
-                    "required": ["file_path"]
-                }
-            }
-        }]
-    )
-
-    if not chat.choices or len(chat.choices) == 0:
-        raise RuntimeError("no choices in response")
-
-    # You can use print statements as follows for debugging, they'll be visible when running tests.
-    print("Logs from your program will appear here!", file=sys.stderr)
-
-    # TODO: Uncomment the following line to pass the first stage
-    if chat.choices[0].message.content:
-        print(chat.choices[0].message.content)
-
-    tool_calls = chat.choices[0].message.tool_calls
-    if tool_calls:
-        func_name = tool_calls[0].function.name
-        if func_name == "Read":
-            parameters = json.loads(tool_calls[0].function.arguments)
-            file_path = parameters["file_path"]
-            with open(file_path, "r", encoding="utf-8") as file:
-                content = file.read()
-
-            print(content)
+    
+  
 
 
 if __name__ == "__main__":

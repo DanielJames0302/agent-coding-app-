@@ -1,0 +1,63 @@
+
+import json
+
+
+class Tool:
+
+    def schema(self) -> dict:
+        raise NotImplementedError
+    
+    def execute(self, arguments: dict) -> str:
+        raise NotImplementedError
+
+
+
+class ReadTool(Tool):
+    name = "Read"
+
+    def schema(self) -> dict:
+        return {
+            "type": "function",
+            "function": {
+                "name": self.name,
+                "description": "Read and return the contents of a file",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "file_path": {"type": "string"}
+                    },
+                    "required": ["file_path"],
+                },
+            },
+        }
+
+    def execute(self, arguments: dict) -> str:
+        with open(arguments["file_path"], encoding="utf-8") as file:
+            file_content = file.read()
+            return str(file_content)
+
+class ToolRegistry:
+    def __init__(self):
+        self._tools: dict[str,Tool] = dict()
+
+    def get_tools(self):
+        result = []
+        for _, tool in self._tools.items():
+            result.append(tool.schema())
+
+        return result
+
+    def register(self, tool: Tool) -> None:
+        self._tools[tool.name] = tool
+
+    def dispatch(self, tool_call):
+        name = tool_call.function.name
+        arguments = json.loads(tool_call.function.arguments)
+        tool = self._tools[name]
+
+        result = tool.execute(arguments)
+        return {
+            "role": "tool",
+            "tool_call_id": tool_call.id,
+            "content": result
+        }

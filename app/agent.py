@@ -1,0 +1,50 @@
+
+import json
+
+from openai import OpenAI
+
+from app.tools import ToolRegistry
+
+
+
+class Agent:
+    def __init__(self, model=None, api_key=None, base_url=None, tool_registry: ToolRegistry=None):
+        self.client = OpenAI(api_key=api_key, base_url=base_url)
+        self.tool_regsitry = tool_registry
+        self.model = model
+
+    
+    
+    def run(self, initial_message):
+        messages = [{"role": "user", "content": initial_message}]
+        
+        while True:
+
+            chat = self.client.chat.completions.create(
+                    model=self.model,
+                    messages=messages,
+                    tools=self.tool_regsitry.get_tools()
+            )
+
+
+            if not chat.choices or len(chat.choices) == 0:
+                raise RuntimeError("no choices in response")
+
+            messages.append(chat.choices[0].message)
+        
+            tool_calls = chat.choices[0].message.tool_calls
+            if  not tool_calls:
+                print(chat.choices[0].message.content)
+                break
+      
+            if chat.choices[0].message.content:
+                print(chat.choices[0].message.content)
+        
+
+            for tool_call in tool_calls:
+
+                response = self.tool_regsitry.dispatch(tool_call)
+                messages.append(response)
+
+        
+                    
