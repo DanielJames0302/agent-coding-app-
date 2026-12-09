@@ -12,7 +12,7 @@ class SkillCatalog:
         for skill_file in sorted(self.root.glob("*/SKILL.md")):
             text = skill_file.read_text(encoding="utf-8")
 
-            if not text.starts_with("---\n"):
+            if not text.startswith("---\n"):
                 continue
 
             parts = text.split("---", 2)
