@@ -3,7 +3,7 @@ import os
 
 
 from app.agent import Agent
-from app.tools import ReadTool, ToolRegistry
+from app.tools import ReadTool, ToolRegistry, WriteTool
 
 # CodeCrafters sets OPENROUTER_API_KEY and OPENROUTER_BASE_URL when it runs your tests.
 # To run your program locally, set OPENROUTER_API_KEY to your own OpenRouter key.
