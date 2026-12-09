@@ -3,6 +3,7 @@ import os
 
 
 from app.agent import Agent
+from app.skills import SkillCatalog
 from app.tools import BashTool, ReadTool, ToolRegistry, WriteTool
 
 # CodeCrafters sets OPENROUTER_API_KEY and OPENROUTER_BASE_URL when it runs your tests.
@@ -33,7 +34,7 @@ def main():
         raise RuntimeError("OPENROUTER_API_KEY is not set. CodeCrafters sets it when you run `codecrafters test` or `codecrafters submit`. To run your program directly, set it to your own OpenRouter key.")
 
     tool_registry = build_tools()
-    agent = Agent(model=MODEL, api_key=API_KEY, base_url=BASE_URL, tool_registry=tool_registry)
+    agent = Agent(model=MODEL, api_key=API_KEY, base_url=BASE_URL, tool_registry=tool_registry, skill_catalog=SkillCatalog())
     agent.run(args.p)
 
     

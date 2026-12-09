@@ -8,10 +8,11 @@ from app.tools import ToolRegistry
 
 
 class Agent:
-    def __init__(self, model=None, api_key=None, base_url=None, tool_registry: ToolRegistry=None):
+    def __init__(self, model=None, api_key=None, base_url=None, tool_registry: ToolRegistry=None, skill_catalog=None):
         self.client = OpenAI(api_key=api_key, base_url=base_url)
         self.tool_regsitry = tool_registry
         self.model = model
+        self.skill_catalog = self.skill_catalog
 
     
     
