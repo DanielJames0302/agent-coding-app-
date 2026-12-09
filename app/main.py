@@ -3,7 +3,7 @@ import os
 
 
 from app.agent import Agent
-from app.tools import ReadTool, ToolRegistry, WriteTool
+from app.tools import BashTool, ReadTool, ToolRegistry, WriteTool
 
 # CodeCrafters sets OPENROUTER_API_KEY and OPENROUTER_BASE_URL when it runs your tests.
 # To run your program locally, set OPENROUTER_API_KEY to your own OpenRouter key.
@@ -17,9 +17,11 @@ MODEL = os.getenv("OPENROUTER_MODEL", default="anthropic/claude-haiku-4.5")
 def build_tools() -> ToolRegistry:
     read_tool = ReadTool()
     write_tool = WriteTool()
+    bash_tool = BashTool()
     tool_registry = ToolRegistry()
     tool_registry.register(read_tool)
     tool_registry.register(write_tool)
+    tool_registry.register(bash_tool)
     return tool_registry
 
 def main():

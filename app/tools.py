@@ -1,5 +1,6 @@
 
 import json
+import subprocess
 
 
 class Tool:
@@ -67,6 +68,39 @@ class WriteTool(Tool):
         with open(arguments["file_path"], 'w', encoding="utf-8") as file:
             file.write(arguments["content"])
             return f"Successfully wrote to {arguments["file_path"]}"
+
+class BashTool(Tool):
+    name = "Bash"
+
+    def schema(self) -> dict:
+        return {
+            "type": "function",
+            "function": {
+                "name": "Bash",
+                "description": "Execute a shell command",
+                "parameters": {
+                "type": "object",
+                "required": ["command"],
+                "properties": {
+                    "command": {
+                    "type": "string",
+                    "description": "The command to execute"
+                    }
+                }
+                }
+            }
+        }
+
+    def execute(self, arguments: dict) -> str:
+        command = arguments["command"]
+        result = subprocess.run(
+            command,
+            shell=True,
+            capture_output=True,
+            text=True
+        )
+
+        result.stdout if result.stdout else result.stderr
 
 class ToolRegistry:
     def __init__(self):
