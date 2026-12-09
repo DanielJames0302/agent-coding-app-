@@ -16,9 +16,10 @@ MODEL = os.getenv("OPENROUTER_MODEL", default="anthropic/claude-haiku-4.5")
 
 def build_tools() -> ToolRegistry:
     read_tool = ReadTool()
+    write_tool = WriteTool()
     tool_registry = ToolRegistry()
     tool_registry.register(read_tool)
-
+    tool_registry.register(write_tool)
     return tool_registry
 
 def main():
