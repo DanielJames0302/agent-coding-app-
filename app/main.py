@@ -59,7 +59,7 @@ def main():
 
 
     tool_calls = chat.choices[0].message.tool_calls
-    if len(tool_calls) > 0:
+    if tool_calls:
         func_name = tool_calls[0].function.name
         if func_name == "Read":
             parameters = json.loads(tool_calls[0].function.arguments)
