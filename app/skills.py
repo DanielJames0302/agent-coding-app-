@@ -15,6 +15,15 @@ class SkillCommand:
     raw_arguments: str
 
 
+@dataclass(frozen=True)
+class SkillMetadata:
+    name: str
+    description: str
+    body: str
+    context: str | None
+    path: Path
+
+
 def substitute_skill_arguments(
     body: str,
     arguments: list[str],
@@ -93,7 +102,7 @@ class SkillInvoker:
 class SkillCatalog:
     def __init__(self, root: Path = Path(".claude/skills")):
         self.root = root
-        self._skills = []
+        self._skills: dict[str, SkillMetadata] = {}
         self._skill_body: dict[str, str] = dict()
         self._skill_path: dict[str, Path] = dict()
         self.descriptions()
@@ -127,6 +136,16 @@ class SkillCatalog:
 
             self._skill_body[name] = body
             self._skill_path[name] = skill_file.parent
+            context = metadata.get("context")
+            if not isinstance(context, str):
+                context = None
+            self._skills[name] = SkillMetadata(
+                name=name,
+                description=description,
+                body=body,
+                context=context,
+                path=skill_file.parent,
+            )
         return skills
 
     def skill_resolve(self, skill_name: str):
@@ -138,6 +157,12 @@ class SkillCatalog:
     def skill_path(self, skill_name: str) -> Path:
         try:
             return self._skill_path[skill_name]
+        except KeyError:
+            raise KeyError(f"Unknown skill: {skill_name}") from None
+
+    def skill_context(self, skill_name: str) -> str | None:
+        try:
+            return self._skills[skill_name].context
         except KeyError:
             raise KeyError(f"Unknown skill: {skill_name}") from None
     def system_prompt(self) -> str | None:

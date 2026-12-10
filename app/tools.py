@@ -108,8 +108,9 @@ class BashTool(Tool):
 class SkillTool(Tool):
     name = "Skill"
 
-    def __init__(self, skill_invoker: SkillInvoker):
+    def __init__(self, skill_invoker: SkillInvoker, run_subagent=None):
         self._skill_invoker = skill_invoker
+        self._run_subagent = run_subagent
 
     def schema(self) -> dict:
         return {
@@ -136,7 +137,17 @@ class SkillTool(Tool):
             arguments=raw_arguments.split(),
             raw_arguments=raw_arguments,
         )
-        return self._skill_invoker.invoke(skill_command)
+        body = self._skill_invoker.invoke(skill_command)
+
+        catalog = self._skill_invoker.catalog
+        if catalog.skill_context(name) == "fork":
+            if self._run_subagent is None:
+                raise RuntimeError("Skill tool has no subagent runner")
+            messages = [{"role": "user", "content": body}]
+            answer = self._run_subagent(messages)
+            return f"Skill {name} ran in a separate context and returned: {answer}"
+
+        return body
 
 class ToolRegistry:
     def __init__(self):

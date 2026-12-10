@@ -9,7 +9,7 @@ class Agent:
     def __init__(self, model=None, api_key=None, base_url=None, tool_registry: ToolRegistry=None, 
                  skill_catalog=None, command_parser=None, command_invoker=None):
         self.client = OpenAI(api_key=api_key, base_url=base_url)
-        self.tool_regsitry = tool_registry
+        self.tool_registry = tool_registry
         self.model = model
         self.skill_catalog = skill_catalog
         self.command_parser = command_parser
@@ -31,11 +31,15 @@ class Agent:
                     "content": self.command_invoker.invoke(command),
                 })
         
+        answer = self.run_loop(messages)
+        print(answer)
+
+    def run_loop(self, messages: list[dict]) -> str:
         while True:
             chat = self.client.chat.completions.create(
                 model=self.model,
                 messages=messages,
-                tools=self.tool_regsitry.get_tools()
+                tools=self.tool_registry.get_tools()
             )
 
 
@@ -46,9 +50,8 @@ class Agent:
         
             tool_calls = chat.choices[0].message.tool_calls
             if not tool_calls:
-                print(chat.choices[0].message.content)
-                break
+                return chat.choices[0].message.content or ""
             for tool_call in tool_calls:
-                response = self.tool_regsitry.dispatch(tool_call)
+                response = self.tool_registry.dispatch(tool_call)
                 messages.append(response)
 

@@ -15,7 +15,7 @@ BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v
 MODEL = os.getenv("OPENROUTER_MODEL", default="anthropic/claude-haiku-4.5")
 
 
-def build_tools(skill_invoker: SkillInvoker) -> ToolRegistry:
+def build_tools() -> ToolRegistry:
     read_tool = ReadTool()
     write_tool = WriteTool()
     bash_tool = BashTool()
@@ -23,7 +23,6 @@ def build_tools(skill_invoker: SkillInvoker) -> ToolRegistry:
     tool_registry.register(read_tool)
     tool_registry.register(write_tool)
     tool_registry.register(bash_tool)
-    tool_registry.register(SkillTool(skill_invoker))
     return tool_registry
 
 def main():
@@ -36,12 +35,13 @@ def main():
 
     catalog = SkillCatalog()
     skill_invoker = SkillInvoker(catalog)
-    tool_registry = build_tools(skill_invoker)
+    tool_registry = build_tools()
     agent = Agent(model=MODEL, api_key=API_KEY, base_url=BASE_URL, 
                   tool_registry=tool_registry, 
                   skill_catalog=catalog,
                   command_parser=SkillCommandParser(catalog),
                   command_invoker=skill_invoker)
+    tool_registry.register(SkillTool(skill_invoker, agent.run_loop))
     agent.run(args.p)
 
     
