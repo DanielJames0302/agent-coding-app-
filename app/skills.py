@@ -1,10 +1,8 @@
 
 from __future__ import annotations
-from ast import arg
 from pathlib import Path
 import re
 
-from click import argument
 import yaml
 
 from dataclasses import dataclass
@@ -19,17 +17,15 @@ class SkillCommand:
 class SkillCommandParser:
     def __init__(self, catalog: SkillCatalog):
         self.catalog = catalog
-    def parse(self, text: str) -> list[SkillCommand] | None:
-        if not text.startswith("/"):
-            return None
+
+    def parse(self, text: str) -> list[SkillCommand]:
 
         commands: list[SkillCommand] = []
         parts = text.split()
 
         i = 0
 
-        n = len(parts)
-        while i < n and parts[i].startswith("/"):
+        while i < len(parts) and parts[i].startswith("/"):
             name = parts[i][1:]
 
             try:
@@ -40,7 +36,7 @@ class SkillCommandParser:
             i += 1
 
         if i == 0:
-            return []
+            return commands
         
         raw_arguments = " ".join(parts[i:])
         arguments = raw_arguments.split()
@@ -67,8 +63,12 @@ class SkillInvoker:
 
         def replace_numbered(match):
             index = int(match.group(1))
-        
-            return command.arguments[index] if index < len(command.arguments) else ""
+
+            return (
+                command.arguments[index]
+                if 0 <= index < len(command.arguments)
+                else ""
+            )
          
         body = re.sub(r"\$(\d+)", replace_numbered, body)
         

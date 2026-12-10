@@ -22,16 +22,13 @@ class Agent:
             messages.append({"role": "system", "content": skill_prompt})
 
         commands = self.command_parser.parse(initial_message)
-        if commands is None:
-            user_message = initial_message
-            messages.append({"role": "user", "content": user_message})
+        if not commands:
+            messages.append({"role": "user", "content": initial_message})
         else:
             for command in commands:
-                user_message = self.command_invoker.invoke(command)
-
                 messages.append({
                     "role": "user",
-                    "content": user_message
+                    "content": self.command_invoker.invoke(command),
                 })
         
         while True:
