@@ -1,11 +1,14 @@
 
+from __future__ import annotations
+from ast import arg
 from pathlib import Path
 import re
 
+from click import argument
 import yaml
 
 from dataclasses import dataclass
-from __future__ import annotations
+
 
 @dataclass(frozen=True)
 class SkillCommand:
@@ -16,34 +19,40 @@ class SkillCommand:
 class SkillCommandParser:
     def __init__(self, catalog: SkillCatalog):
         self.catalog = catalog
-    def parse(self, text: str) -> SkillCommand | None:
+    def parse(self, text: str) -> list[SkillCommand] | None:
         if not text.startswith("/"):
             return None
 
-        commands = []
-
-        
+        commands: list[SkillCommand] = []
         parts = text.split()
 
         i = 0
 
         n = len(parts)
-        while i < n:
-            part = parts[i]
+        while i < n and parts[i].startswith("/"):
+            name = parts[i][1:]
 
-            if part.startswith("/") and SkillCatalog.skill_resolve(part[1:]) == None:
+            try:
+                self.catalog.skill_resolve(name)
+            except KeyError:
                 break
 
-        raw_arguments = parts[i:] if len(parts[i:]) > 1 else ""
+            i += 1
 
-        for j in range(0,i):
+        if i == 0:
+            return []
+        
+        raw_arguments = " ".join(parts[i:])
+        arguments = raw_arguments.split()
+
+        for part in parts[:i]:
             commands.append(
                 SkillCommand(
-                    name=parts[j],
-                    arguments=raw_arguments,
-                    raw_arguments=" ".join(raw_arguments),
+                    name=part[1:],
+                    arguments=arguments,
+                    raw_arguments=raw_arguments
                 )
-            ) 
+            )
                  
 
         return commands
@@ -72,6 +81,7 @@ class SkillCatalog:
         self.root = root
         self._skills = []
         self._skill_body: dict[str, str] = dict()
+        self.descriptions()
 
     def descriptions(self) -> list[tuple[str, str]]:
         skills = []

@@ -21,13 +21,19 @@ class Agent:
         if skill_prompt:
             messages.append({"role": "system", "content": skill_prompt})
 
-        command = self.command_parser.parse(initial_message)
-        if command is None:
+        commands = self.command_parser.parse(initial_message)
+        if commands is None:
             user_message = initial_message
+            messages.append({"role": "user", "content": user_message})
         else:
-            user_message = self.command_invoker.invoke(command)
-       
-        messages.append({"role": "user", "content": user_message})
+            for command in commands:
+                user_message = self.command_invoker.invoke(command)
+
+                messages.append({
+                    "role": "user",
+                    "content": user_message
+                })
+        
         while True:
             chat = self.client.chat.completions.create(
                 model=self.model,
