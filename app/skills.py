@@ -17,18 +17,33 @@ class SkillCommandParser:
         if not text.startswith("/"):
             return None
 
-        parts = text[1:].split(maxsplit=1)
+        commands = []
 
-        if not parts:
-            raise ValueError("Expected a skill name after '/'")
+        
+        parts = text.split()
 
-        name = parts[0]
-        raw_arguments = parts[1] if len(parts) > 1 else ""
-        return SkillCommand(
-            name=name,
-            arguments=raw_arguments.split(),
-            raw_arguments=raw_arguments,
-        )
+        i = 0
+
+        n = len(parts)
+        while i < n:
+            part = parts[i]
+
+            if part.startswith("/") and SkillCatalog.skill_resolve(part[1:]) == None:
+                break
+
+        raw_arguments = parts[i:] if len(parts[i:]) > 1 else ""
+
+        for j in range(0,i):
+            commands.append(
+                SkillCommand(
+                    name=parts[j],
+                    arguments=raw_arguments,
+                    raw_arguments=" ".join(raw_arguments),
+                )
+            ) 
+                 
+
+        return commands
 
 
 class SkillInvoker:
@@ -85,6 +100,7 @@ class SkillCatalog:
             self._skill_body[name] = body
         return skills
 
+    @staticmethod
     def skill_resolve(self, skill_name: str):
         try:
             return self._skill_body[skill_name]
