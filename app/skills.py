@@ -78,7 +78,8 @@ class SkillInvoker:
 
         body = (
             f"Skill: {command.name} (located at {skill_path})\n"
-            "Paths in the instructions below are relative to that folder.\n\n"
+            "Paths in the instructions below are relative to that folder. "
+            "Use Bash to execute referenced scripts; do not pass the skill folder itself to Read.\n\n"
             + body
         )
         return body
