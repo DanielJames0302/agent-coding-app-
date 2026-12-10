@@ -149,6 +149,41 @@ class SkillTool(Tool):
 
         return body
 
+
+class LSPTool(Tool):
+    name = "LSP"
+
+    def schema(self) -> dict:
+        return {
+            "type": "function",
+            "function": {
+                "name": "LSP",
+                "description": (
+                    "Returns the file, line, and character where a symbol is defined. "
+                    "Line and character are 1-based."
+                ),
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "operation": {
+                            "type": "string",
+                            "enum": ["goToDefinition"],
+                        },
+                        "filePath": {
+                            "type": "string",
+                            "description": "Absolute path, or relative to the current working directory.",
+                        },
+                        "line": {"type": "integer", "minimum": 1},
+                        "character": {"type": "integer", "minimum": 1},
+                    },
+                    "required": ["operation", "filePath", "line", "character"],
+                },
+            },
+        }
+
+    def execute(self, arguments: dict) -> str:
+        return "LSP is not implemented yet"
+    
 class ToolRegistry:
     def __init__(self):
         self._tools: dict[str,Tool] = dict()

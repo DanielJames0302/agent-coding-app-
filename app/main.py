@@ -2,9 +2,10 @@ import argparse
 import os
 
 
+from app import lsp_client
 from app.agent import Agent
 from app.skills import SkillCatalog, SkillCommandParser, SkillInvoker
-from app.tools import BashTool, ReadTool, SkillTool, ToolRegistry, WriteTool
+from app.tools import BashTool, LSPTool, ReadTool, SkillTool, ToolRegistry, WriteTool
 
 # CodeCrafters sets OPENROUTER_API_KEY and OPENROUTER_BASE_URL when it runs your tests.
 # To run your program locally, set OPENROUTER_API_KEY to your own OpenRouter key.
@@ -42,6 +43,10 @@ def main():
                   command_parser=SkillCommandParser(catalog),
                   command_invoker=skill_invoker)
     tool_registry.register(SkillTool(skill_invoker, agent.run_loop))
+   
+    lsp_client = lsp_client.LSPClient.from_environment()
+    if lsp_client is not None:
+        tool_registry.registry(LSPTool())
     agent.run(args.p)
 
     
