@@ -46,7 +46,7 @@ def main():
    
     client = lsp_client.LSPClient.from_environment()
     if client is not None:
-        tool_registry.registry(LSPTool())
+        tool_registry.register(LSPTool())
     agent.run(args.p)
 
     
