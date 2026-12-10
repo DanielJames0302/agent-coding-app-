@@ -75,13 +75,12 @@ class SkillInvoker:
         body = body.replace("$ARGUMENTS", command.raw_arguments)
 
         skill_path = self.catalog.skill_path(command.name)
-
-        body = (
-            f"Skill: {command.name} (located at {skill_path})\n"
-            "Paths in the instructions below are relative to that folder. "
-            "Use Bash to execute referenced scripts; do not pass the skill folder itself to Read.\n\n"
-            + body
-        )
+        if (skill_path / "scripts").is_dir():
+            body = (
+                f"Skill: {command.name} (located at {skill_path})\n"
+                "Paths in the instructions below are relative to that folder.\n\n"
+                + body
+            )
         return body
 
 class SkillCatalog:
