@@ -38,7 +38,7 @@ def main():
     agent = Agent(model=MODEL, api_key=API_KEY, base_url=BASE_URL, 
                   tool_registry=tool_registry, 
                   skill_catalog=catalog,
-                  command_parser=SkillCommandParser(),
+                  command_parser=SkillCommandParser(catalog),
                   command_invoker=SkillInvoker(catalog))
     agent.run(args.p)
 

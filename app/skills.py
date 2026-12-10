@@ -5,6 +5,7 @@ import re
 import yaml
 
 from dataclasses import dataclass
+from __future__ import annotations
 
 @dataclass(frozen=True)
 class SkillCommand:
@@ -13,6 +14,8 @@ class SkillCommand:
     raw_arguments: str
 
 class SkillCommandParser:
+    def __init__(self, catalog: SkillCatalog):
+        self.catalog = catalog
     def parse(self, text: str) -> SkillCommand | None:
         if not text.startswith("/"):
             return None
@@ -47,7 +50,7 @@ class SkillCommandParser:
 
 
 class SkillInvoker:
-    def __init__(self, catalog):
+    def __init__(self, catalog: SkillCatalog):
         self.catalog = catalog
 
     def invoke(self, command: SkillCommand) -> str:
@@ -100,7 +103,6 @@ class SkillCatalog:
             self._skill_body[name] = body
         return skills
 
-    @staticmethod
     def skill_resolve(self, skill_name: str):
         try:
             return self._skill_body[skill_name]
