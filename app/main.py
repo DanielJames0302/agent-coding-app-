@@ -44,8 +44,8 @@ def main():
                   command_invoker=skill_invoker)
     tool_registry.register(SkillTool(skill_invoker, agent.run_loop))
    
-    lsp_client = lsp_client.LSPClient.from_environment()
-    if lsp_client is not None:
+    client = lsp_client.LSPClient.from_environment()
+    if client is not None:
         tool_registry.registry(LSPTool())
     agent.run(args.p)
 
