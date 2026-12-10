@@ -2,6 +2,8 @@
 import json
 import subprocess
 
+from app.skills import SkillCommand, SkillInvoker, substitute_skill_arguments
+
 
 class Tool:
 
@@ -101,6 +103,40 @@ class BashTool(Tool):
         )
 
         return result.stdout if result.stdout else result.stderr
+
+
+class SkillTool(Tool):
+    name = "Skill"
+
+    def __init__(self, skill_invoker: SkillInvoker):
+        self._skill_invoker = skill_invoker
+
+    def schema(self) -> dict:
+        return {
+            "type": "function",
+            "function": {
+            "name": "Skill",
+            "description": "Load a skill's instructions into the conversation",
+            "parameters": {
+                "type": "object",
+                "required": ["name"],
+                "properties": {
+                "name": { "type": "string", "description": "The name of the skill to use" },
+                "args": { "type": "string", "description": "Optional arguments for the skill" }
+                }
+            }
+            }
+        }
+
+    def execute(self, arguments: dict) -> str:
+        name = arguments["name"]
+        raw_arguments = arguments.get("args", "")
+        skill_command = SkillCommand(
+            name=name,
+            arguments=raw_arguments.split(),
+            raw_arguments=raw_arguments,
+        )
+        return self._skill_invoker.invoke(skill_command)
 
 class ToolRegistry:
     def __init__(self):

@@ -14,6 +14,21 @@ class SkillCommand:
     arguments: list[str]
     raw_arguments: str
 
+
+def substitute_skill_arguments(
+    body: str,
+    arguments: list[str],
+    raw_arguments: str,
+) -> str:
+    """Expand numbered and whole-argument placeholders in a skill body."""
+    def replace_numbered(match: re.Match[str]) -> str:
+        index = int(match.group(1))
+        return arguments[index] if index < len(arguments) else ""
+
+    body = re.sub(r"\$(\d+)", replace_numbered, body)
+    return body.replace("$ARGUMENTS", raw_arguments)
+
+
 class SkillCommandParser:
     def __init__(self, catalog: SkillCatalog):
         self.catalog = catalog
@@ -60,19 +75,11 @@ class SkillInvoker:
 
     def invoke(self, command: SkillCommand) -> str:
         body = self.catalog.skill_resolve(command.name)
-
-        def replace_numbered(match):
-            index = int(match.group(1))
-
-            return (
-                command.arguments[index]
-                if 0 <= index < len(command.arguments)
-                else ""
-            )
-         
-        body = re.sub(r"\$(\d+)", replace_numbered, body)
-        
-        body = body.replace("$ARGUMENTS", command.raw_arguments)
+        body = substitute_skill_arguments(
+            body,
+            command.arguments,
+            command.raw_arguments,
+        )
 
         skill_path = self.catalog.skill_path(command.name)
         if (skill_path / "scripts").is_dir():
@@ -141,4 +148,9 @@ class SkillCatalog:
 
         lines = ["You have access to the following skills:", ""]
         lines.extend(f"- {name}: {description}" for name, description in skills)
+        lines.extend([
+            "",
+            "If a skill matches the user's request, call the Skill tool with its name",
+            "and follow the instructions it returns.",
+        ])
         return "\n".join(lines)
