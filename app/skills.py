@@ -74,6 +74,13 @@ class SkillInvoker:
         
         body = body.replace("$ARGUMENTS", command.raw_arguments)
 
+        skill_path = self.catalog.skill_path(command.name)
+
+        body = (
+            f"Skill: {command.name} (located at {skill_path})\n"
+            "Paths in the instructions below are relative to that folder.\n\n"
+            + body
+        )
         return body
 
 class SkillCatalog:
@@ -81,6 +88,7 @@ class SkillCatalog:
         self.root = root
         self._skills = []
         self._skill_body: dict[str, str] = dict()
+        self._skill_path: dict[str, Path] = dict()
         self.descriptions()
 
     def descriptions(self) -> list[tuple[str, str]]:
@@ -111,6 +119,7 @@ class SkillCatalog:
             body = parts[2].lstrip("\r\n")
 
             self._skill_body[name] = body
+            self._skill_path[name] = skill_file.parent
         return skills
 
     def skill_resolve(self, skill_name: str):
@@ -119,6 +128,11 @@ class SkillCatalog:
         except KeyError:
             raise KeyError(f"Unknown skill: {skill_name}") from None
 
+    def skill_path(self, skill_name: str) -> Path:
+        try:
+            return self._skill_path[skill_name]
+        except KeyError:
+            raise KeyError(f"Unknown skill: {skill_name}") from None
     def system_prompt(self) -> str | None:
         skills = self.descriptions()
         if not skills:
