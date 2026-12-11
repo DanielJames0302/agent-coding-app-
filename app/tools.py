@@ -167,7 +167,7 @@ class LSPTool(Tool):
             "function": {
                 "name": "LSP",
                 "description": (
-                    "Returns the file, line, and character where a symbol is defined. "
+                    "Find where a symbol is defined or list its references. "
                     "Line and character are 1-based."
                 ),
                 "parameters": {
@@ -175,7 +175,7 @@ class LSPTool(Tool):
                     "properties": {
                         "operation": {
                             "type": "string",
-                            "enum": ["goToDefinition"],
+                            "enum": ["goToDefinition", "findReferences"],
                         },
                         "filePath": {
                             "type": "string",
@@ -189,6 +189,76 @@ class LSPTool(Tool):
             },
         }
 
+    def go_to_definition(self, arguments: dict, uri: str):
+        result = self.client.request("textDocument/definition", {
+                    "textDocument": {"uri": uri},
+                    "position": {
+                        "line": arguments["line"] - 1,
+                        "character": arguments["character"] - 1,
+                    },
+                })
+        if not result:
+            return "No definition found"
+
+        locations = result if isinstance(result, list) else [result]
+        definitions = []
+        for location in locations:
+            # LocationLink uses targetUri/targetSelectionRange; Location uses uri/range.
+            target_uri = location.get("targetUri", location.get("uri"))
+            target_range = location.get("targetSelectionRange", location.get("range"))
+            start = target_range["start"]
+            parsed_uri = urlparse(target_uri)
+            definition_path = Path(unquote(parsed_uri.path))
+            relative_path = os.path.relpath(definition_path, Path.cwd())
+            definitions.append(
+                f"Defined in {relative_path}:{start['line'] + 1}:{start['character'] + 1}"
+            )
+        return "\n".join(definitions)
+
+
+    def find_references(self, arguments: dict, uri: str):
+        result = self.client.request("textDocument/references", {
+                            "textDocument": {"uri": uri},
+                            "position": {
+                                "line": arguments["line"] - 1,
+                                "character": arguments["character"] - 1,
+                            },
+                            "context": {
+                                "includeDeclaration": True
+                            }
+                        })
+
+        if not result:
+            return "No references found"
+
+
+        locations = result if isinstance(result, list) else [result]
+        references_by_file = dict()
+        for location in locations:
+            # LocationLink uses targetUri/targetSelectionRange; Location uses uri/range.
+            target_uri = location.get("targetUri", location.get("uri"))
+            target_range = location.get("targetSelectionRange", location.get("range"))
+            start = target_range["start"]
+            parsed_uri = urlparse(target_uri)
+            definition_path = Path(unquote(parsed_uri.path))
+            relative_path = os.path.relpath(definition_path, Path.cwd())
+            ref_line = start['line'] + 1
+            ref_character = start['character'] + 1
+
+            references_by_file.setdefault(relative_path, []).append((ref_line, ref_character))
+
+        total_references = len(locations)
+        total_files = len(references_by_file.keys())
+
+        output = [f"Found {total_references} references across {total_files} files:"]
+        for key, value in references_by_file.items():
+            output.append(f"{key}:")
+
+            for line, character in value:
+                output.append(f"Line {line}:{character}")
+
+        return "\n".join(output)
+        
     def execute(self, arguments: dict) -> str:
         path = Path(arguments["filePath"]).resolve()
         uri = path.as_uri()
@@ -213,30 +283,14 @@ class LSPTool(Tool):
             })
             self.opened_documents[uri] = (version, content)
 
-        result = self.client.request("textDocument/definition", {
-            "textDocument": {"uri": uri},
-            "position": {
-                "line": arguments["line"] - 1,
-                "character": arguments["character"] - 1,
-            },
-        })
-        if not result:
-            return "No definition found"
+        operation = arguments["operation"]
+        if operation == "goToDefinition":
+            return self.go_to_definition(arguments, uri)
 
-        locations = result if isinstance(result, list) else [result]
-        definitions = []
-        for location in locations:
-            # LocationLink uses targetUri/targetSelectionRange; Location uses uri/range.
-            target_uri = location.get("targetUri", location.get("uri"))
-            target_range = location.get("targetSelectionRange", location.get("range"))
-            start = target_range["start"]
-            parsed_uri = urlparse(target_uri)
-            definition_path = Path(unquote(parsed_uri.path))
-            relative_path = os.path.relpath(definition_path, Path.cwd())
-            definitions.append(
-                f"Defined in {relative_path}:{start['line'] + 1}:{start['character'] + 1}"
-            )
-        return "\n".join(definitions)
+        elif operation == "findReferences":
+            return self.find_references(arguments, uri)
+
+        return ""
 
 class ToolRegistry:
     def __init__(self):
