@@ -1,6 +1,10 @@
 
 import json
+import os
 import subprocess
+
+from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 from app.skills import SkillCommand, SkillInvoker, substitute_skill_arguments
 
@@ -153,6 +157,10 @@ class SkillTool(Tool):
 class LSPTool(Tool):
     name = "LSP"
 
+    def __init__(self, client):
+        self.client = client
+        self.opened_documents = {}
+
     def schema(self) -> dict:
         return {
             "type": "function",
@@ -182,8 +190,54 @@ class LSPTool(Tool):
         }
 
     def execute(self, arguments: dict) -> str:
-        return "LSP is not implemented yet"
-    
+        path = Path(arguments["filePath"]).resolve()
+        uri = path.as_uri()
+        language = self.client.extension_to_language.get(path.suffix)
+        if language is None:
+            return f"No language server configured for {path.suffix or path.name}"
+
+        content = path.read_text(encoding="utf-8")
+        document = self.opened_documents.get(uri)
+        if document is None:
+            self.client.notify("textDocument/didOpen", {
+                "textDocument": {
+                    "uri": uri, "languageId": language, "version": 1, "text": content,
+                }
+            })
+            self.opened_documents[uri] = (1, content)
+        elif document[1] != content:
+            version = document[0] + 1
+            self.client.notify("textDocument/didChange", {
+                "textDocument": {"uri": uri, "version": version},
+                "contentChanges": [{"text": content}],
+            })
+            self.opened_documents[uri] = (version, content)
+
+        result = self.client.request("textDocument/definition", {
+            "textDocument": {"uri": uri},
+            "position": {
+                "line": arguments["line"] - 1,
+                "character": arguments["character"] - 1,
+            },
+        })
+        if not result:
+            return "No definition found"
+
+        locations = result if isinstance(result, list) else [result]
+        definitions = []
+        for location in locations:
+            # LocationLink uses targetUri/targetSelectionRange; Location uses uri/range.
+            target_uri = location.get("targetUri", location.get("uri"))
+            target_range = location.get("targetSelectionRange", location.get("range"))
+            start = target_range["start"]
+            parsed_uri = urlparse(target_uri)
+            definition_path = Path(unquote(parsed_uri.path))
+            relative_path = os.path.relpath(definition_path, Path.cwd())
+            definitions.append(
+                f"Defined in {relative_path}:{start['line'] + 1}:{start['character'] + 1}"
+            )
+        return "\n".join(definitions)
+
 class ToolRegistry:
     def __init__(self):
         self._tools: dict[str,Tool] = dict()
