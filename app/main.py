@@ -3,6 +3,7 @@ import os
 
 
 from app import lsp_client
+from app.lsp_state import LSPState
 from app.agent import Agent
 from app.skills import SkillCatalog, SkillCommandParser, SkillInvoker
 from app.tools import BashTool, LSPTool, ReadTool, SkillTool, ToolRegistry, WriteTool
@@ -37,16 +38,19 @@ def main():
     catalog = SkillCatalog()
     skill_invoker = SkillInvoker(catalog)
     tool_registry = build_tools()
+    client = lsp_client.LSPClient.from_environment()
+    lsp_state = LSPState(client) if client is not None else None
+    tool_registry.lsp_state = lsp_state
     agent = Agent(model=MODEL, api_key=API_KEY, base_url=BASE_URL, 
                   tool_registry=tool_registry, 
                   skill_catalog=catalog,
                   command_parser=SkillCommandParser(catalog),
-                  command_invoker=skill_invoker)
+                  command_invoker=skill_invoker,
+                  lsp_state=lsp_state)
     tool_registry.register(SkillTool(skill_invoker, agent.run_loop))
    
-    client = lsp_client.LSPClient.from_environment()
-    if client is not None:
-        tool_registry.register(LSPTool(client))
+    if lsp_state is not None:
+        tool_registry.register(LSPTool(lsp_state))
     agent.run(args.p)
 
     

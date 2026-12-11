@@ -7,13 +7,14 @@ from app.tools import ToolRegistry
 
 class Agent:
     def __init__(self, model=None, api_key=None, base_url=None, tool_registry: ToolRegistry=None, 
-                 skill_catalog=None, command_parser=None, command_invoker=None):
+                 skill_catalog=None, command_parser=None, command_invoker=None, lsp_state=None):
         self.client = OpenAI(api_key=api_key, base_url=base_url)
         self.tool_registry = tool_registry
         self.model = model
         self.skill_catalog = skill_catalog
         self.command_parser = command_parser
         self.command_invoker = command_invoker
+        self.lsp_state = lsp_state
 
     def run(self, initial_message):
         messages = []
@@ -36,6 +37,13 @@ class Agent:
 
     def run_loop(self, messages: list[dict]) -> str:
         while True:
+            if self.lsp_state is not None:
+                feedback = self.lsp_state.poll()
+                if feedback:
+                    for message in reversed(messages):
+                        if isinstance(message, dict) and message.get("role") == "tool":
+                            message["content"] += "\n\n" + feedback
+                            break
             chat = self.client.chat.completions.create(
                 model=self.model,
                 messages=messages,

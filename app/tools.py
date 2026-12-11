@@ -157,30 +157,21 @@ class SkillTool(Tool):
 class LSPTool(Tool):
     name = "LSP"
 
-    def __init__(self, client):
-        self.client = client
-        self.opened_documents = {}
+    def __init__(self, state):
+        self.state = state
+        self.client = state.client
 
     def schema(self) -> dict:
         return {
             "type": "function",
             "function": {
-                "name": "LSP",
-                "description": (
-                    "Find where a symbol is defined or list its references. "
-                    "Line and character are 1-based."
-                ),
+                "name": self.name,
+                "description": "Find a symbol's definition or references. Line and character are 1-based UTF-16 positions.",
                 "parameters": {
                     "type": "object",
                     "properties": {
-                        "operation": {
-                            "type": "string",
-                            "enum": ["goToDefinition", "findReferences"],
-                        },
-                        "filePath": {
-                            "type": "string",
-                            "description": "Absolute path, or relative to the current working directory.",
-                        },
+                        "operation": {"type": "string", "enum": ["goToDefinition", "findReferences"]},
+                        "filePath": {"type": "string"},
                         "line": {"type": "integer", "minimum": 1},
                         "character": {"type": "integer", "minimum": 1},
                     },
@@ -188,6 +179,22 @@ class LSPTool(Tool):
                 },
             },
         }
+
+    def execute(self, arguments: dict) -> str:
+        path = Path(arguments["filePath"]).resolve()
+        uri = path.as_uri()
+
+        if path.suffix not in self.client.extension_to_language:
+            return f"No language server configured for {path.suffix or path.name}"
+
+        self.state.sync_file(path)
+
+        operation = arguments["operation"]
+        if operation == "goToDefinition":
+            return self.go_to_definition(arguments, uri)
+        if operation == "findReferences":
+            return self.find_references(arguments, uri)
+        return f"Unknown LSP operation: {operation}"
 
     def go_to_definition(self, arguments: dict, uri: str):
         result = self.client.request("textDocument/definition", {
@@ -258,43 +265,11 @@ class LSPTool(Tool):
                 output.append(f"Line {line}:{character}")
 
         return "\n".join(output)
-        
-    def execute(self, arguments: dict) -> str:
-        path = Path(arguments["filePath"]).resolve()
-        uri = path.as_uri()
-        language = self.client.extension_to_language.get(path.suffix)
-        if language is None:
-            return f"No language server configured for {path.suffix or path.name}"
-
-        content = path.read_text(encoding="utf-8")
-        document = self.opened_documents.get(uri)
-        if document is None:
-            self.client.notify("textDocument/didOpen", {
-                "textDocument": {
-                    "uri": uri, "languageId": language, "version": 1, "text": content,
-                }
-            })
-            self.opened_documents[uri] = (1, content)
-        elif document[1] != content:
-            version = document[0] + 1
-            self.client.notify("textDocument/didChange", {
-                "textDocument": {"uri": uri, "version": version},
-                "contentChanges": [{"text": content}],
-            })
-            self.opened_documents[uri] = (version, content)
-
-        operation = arguments["operation"]
-        if operation == "goToDefinition":
-            return self.go_to_definition(arguments, uri)
-
-        elif operation == "findReferences":
-            return self.find_references(arguments, uri)
-
-        return ""
 
 class ToolRegistry:
-    def __init__(self):
+    def __init__(self, lsp_state=None):
         self._tools: dict[str,Tool] = dict()
+        self.lsp_state = lsp_state
 
     def get_tools(self):
         result = []
@@ -312,6 +287,9 @@ class ToolRegistry:
         tool = self._tools[name]
 
         result = tool.execute(arguments)
+        if name == "Write" and self.lsp_state is not None:
+            self.lsp_state.sync_file(Path(arguments["file_path"]))
+
         return {
             "role": "tool",
             "tool_call_id": tool_call.id,
